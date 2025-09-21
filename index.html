@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cashback Pix</title>
+<style>
+/* ===== Corpo e Tipografia ===== */
+body { 
+  font-family: Arial, sans-serif; 
+  background: #2c2c2c; 
+  color: #f4f4f4;
+  margin: 0; 
+  padding: 0; 
+}
+
+h2 {
+  color: #e63236;
+  margin-bottom: 10px;
+}
+
+/* ===== Seções ===== */
+section { 
+  margin: 20px; 
+}
+
+/* ===== Inputs e Botões ===== */
+input { 
+  padding: 10px; 
+  margin: 5px 0; 
+  width: 100%; 
+  border-radius: 5px;
+  border: 1px solid #555;
+  background: #3a3a3a;
+  color: #f4f4f4;
+}
+
+button { 
+  padding: 10px 20px; 
+  background: #e63236; 
+  color: white; 
+  border: none; 
+  cursor: pointer; 
+  border-radius: 5px; 
+  font-weight: 600;
+  transition: background 0.3s;
+}
+
+button:hover { 
+  background: #c12727; 
+}
+
+/* ===== Modal ===== */
+.modal { 
+  position: fixed; 
+  top: 0; left: 0; 
+  width: 100%; 
+  height: 100%; 
+  background: rgba(0,0,0,0.7); 
+  display: flex; 
+  justify-content: center; 
+  align-items: center; 
+  z-index: 2000;
+}
+
+.modal-content { 
+  background: #f4f4f4; 
+  color: #2c2c2c;
+  padding: 20px; 
+  border-radius: 10px; 
+  text-align: center; 
+  width: 90%; 
+  max-width: 400px; 
+}
+
+/* ===== Barra de Progresso ===== */
+.progress-bar { 
+  width: 100%; 
+  background: #555; 
+  height: 25px; 
+  border-radius: 12px; 
+  margin-top: 10px; 
+  overflow: hidden; 
+}
+
+.progress { 
+  width: 0%; 
+  height: 100%; 
+  background: #4caf50; 
+  text-align: center; 
+  color: white; 
+  line-height: 25px; 
+  font-weight: bold; 
+  transition: width 0.5s; 
+}
+
+/* ===== Banner de Cashback ===== */
+#bannerCashback {
+  position: fixed; 
+  top: 0; 
+  left: 0; 
+  width: 100%; 
+  background: #e63236; 
+  color: white; 
+  text-align: center; 
+  padding: 15px 0; 
+  font-size: clamp(1rem, 4vw, 1.2rem); 
+  font-weight: 600; 
+  z-index: 1000;
+}
+
+/* ===== Ajuste do main para o banner ===== */
+main { 
+  padding-top: 70px; 
+}
+
+/* ===== Responsividade ===== */
+@media (max-width: 600px) {
+  section { margin: 10px; }
+  input, button { width: 100%; margin-bottom: 10px; }
+  .progress-bar { height: 20px; }
+  #bannerCashback { font-size: 1rem; padding: 10px 0; }
+}
+</style>
+</head>
+<body>
+
+<!-- Banner principal -->
+<div id="bannerCashback">
+  5% de Cashback em produtos Amazon
+</div>
+
+<!-- Modal Termos de Uso -->
+<div id="modal" class="modal">
+  <div class="modal-content">
+    <h2>Termos de Uso</h2>
+    <p>Ao utilizar este site, você concorda que o cashback será enviado manualmente via Pix e que o cashback oferecido pelo site corresponde a uma percentual da comissão adquirida pelo nosso programa de afiliados. A confirmação dessa comissão depende da loja parceira e pode levar, em média, até 60 dias. Ao utilizar o site e converter links de produtos, o usuário concorda em aguardar o prazo de liberação do cashback conforme descrito. Pode levar até 24 horas após a solicitação de cashback para o link de afiliado ser disponibilizado no e-mail do cliente.</p>
+    <button onclick="aceitarTermos()">Aceitar e Continuar</button>
+  </div>
+</div>
+
+<main id="mainContent" style="display:none;">
+  <section>
+    <h2>Cadastro</h2>
+    <input type="email" id="email" placeholder="Digite seu e-mail">
+  </section>
+
+  <section>
+    <h2>Informações necessárias para cashback</h2>
+    <input type="text" id="produtoLink" placeholder="Link do produto">
+    <input type="text" id="pixKey" placeholder="Chave Pix">
+    <button onclick="enviarFormulario()">Enviar</button>
+  </section>
+
+  <section id="dashboard">
+    <h2>Status</h2>
+    <p>Após enviar, você verá a barra de progresso atualizar.</p>
+    <div class="progress-bar">
+      <div class="progress" id="progress">0%</div>
+    </div>
+  </section>
+</main>
+
+<script>
+// Mostra conteúdo principal após aceitar termos
+function aceitarTermos() {
+  document.getElementById('modal').style.display = 'none';
+  document.getElementById('mainContent').style.display = 'block';
+}
+
+// Atualiza barra de progresso
+function atualizarProgresso(valor) {
+  const prog = document.getElementById('progress');
+  prog.style.width = valor + '%';
+  prog.innerText = valor + '%';
+}
+
+// Envia formulário para o back-end
+async function enviarFormulario() {
+  const email = document.getElementById('email').value.trim();
+  const produtoLink = document.getElementById('produtoLink').value.trim();
+  const pixKey = document.getElementById('pixKey').value.trim();
+
+  if(!email || !produtoLink || !pixKey) {
+    alert('Preencha todos os campos');
+    return;
+  }
+
+  try {
+    // Etapa inicial da barra de progresso
+    atualizarProgresso(25);
+
+    const res = await fetch('/api/enviar', {
+      method: 'POST',
+      headers: { 'Content-Type':'application/json' },
+      body: JSON.stringify({ email, produtoLink, pixKey })
+    });
+
+    const data = await res.json();
+
+    if(data.error) {
+      alert(data.error);
+      atualizarProgresso(0);
+      return;
+    }
+
+    // Simula progresso até 100%
+    let progresso = 25;
+    const interval = setInterval(() => {
+      progresso += 10;
+      if(progresso > 100) progresso = 100;
+      atualizarProgresso(progresso);
+      if(progresso === 100) clearInterval(interval);
+    }, 200);
+
+    // Limpa campos
+    document.getElementById('email').value = '';
+    document.getElementById('produtoLink').value = '';
+    document.getElementById('pixKey').value = '';
+
+    alert('Formulário enviado! Você receberá o link de afiliado por e-mail em até 24h.');
+
+  } catch(err) {
+    console.error(err);
+    alert('Erro ao enviar formulário');
+    atualizarProgresso(0);
+  }
+}
+</script>
+
+</body>
+</html>
